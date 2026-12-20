@@ -1,29 +1,21 @@
 import mongoose from "mongoose";
 
-let cached = global.mongoose
+const cached = globalThis.mongoose ??= { conn: null, promise: null };
 
-if(!cached){
-    cached = global.mongoose  = {conn: null,promise:null}
+export default async function connectDB() {
+  if (cached.conn) return cached.conn;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is required to sync users");
+
+  cached.promise ??= mongoose.connect(uri, {
+    dbName: "quickcart",
+    bufferCommands: false,
+  });
+  try {
+    cached.conn = await cached.promise;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
 }
-
-async function connectDB(){
-
-    if(cached.conn){
-        return cached.conn
-    }
-
-    if(!cached.promise){
-        const opts = {
-            bufferCommands:false
-        }
-
-        cached.promise = mongoose.connect('${process.env.MONGODB_URI}/quickcart',opts).then(mongoose =>{
-            return mongoose} )
-        
-    }
-
-    cached.conn = await cached.promise
-    return cached.conn
-}
-
-export default connectDB
